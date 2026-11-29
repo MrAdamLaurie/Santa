@@ -1,0 +1,11 @@
+# Browsers only allow the microphone on HTTPS pages, so send everyone there.
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+AddType application/manifest+json .webmanifest
+
+# Always load the newest version of the app page.
+<FilesMatch "\.(html|webmanifest)$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
