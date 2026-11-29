@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sound Check</title>
+<meta name="description" content="A voice check-in that compares how you sound tonight with your own sober baseline.">
+<meta name="theme-color" content="#0f1626">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sound Check">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap">
+<style>
+/* Layout: one narrow column, like a chat with a friend; a single big action per screen. */
+:root {
+  --bg: #eef3f8;
+  --surface: #ffffff;
+  --surface-2: #e3ebf3;
+  --ink: #13203a;
+  --muted: #56647d;
+  --line: #d3dce8;
+  --accent: #1577a6;
+  --accent-ink: #ffffff;
+  --ok: #2b8256;
+  --warn: #a8600c;
+  --alert: #bd3b28;
+  --ok-bg: #e2f3ea;
+  --warn-bg: #fbefdc;
+  --alert-bg: #fbe5e0;
+  --font-display: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius: 16px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1626; --surface: #18223a; --surface-2: #212d48; --ink: #e8eef7; --muted: #9aa8bf;
+    --line: #2b3854; --accent: #5cc3e8; --accent-ink: #06202c; --ok: #5fcf94; --warn: #f0a845; --alert: #ff7f69;
+    --ok-bg: #173327; --warn-bg: #3a2a12; --alert-bg: #3f1d18; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1626; --surface: #18223a; --surface-2: #212d48; --ink: #e8eef7; --muted: #9aa8bf;
+  --line: #2b3854; --accent: #5cc3e8; --accent-ink: #06202c; --ok: #5fcf94; --warn: #f0a845; --alert: #ff7f69;
+  --ok-bg: #173327; --warn-bg: #3a2a12; --alert-bg: #3f1d18; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); }
+body {
+  background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px 40px; -webkit-text-size-adjust: 100%;
+}
+main { max-width: 34rem; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 1.15rem var(--font-display); letter-spacing: .01em; }
+.brand svg { width: 28px; height: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 1.75rem; font-weight: 600; }
+h2 { font-size: 1.3rem; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .875rem; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+button, .btn {
+  font: 600 1rem var(--font-body); border-radius: 999px; padding: 13px 20px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex;
+  align-items: center; justify-content: center; gap: 8px; min-height: 48px; -webkit-tap-highlight-color: transparent;
+}
+button.primary, .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.big { width: 100%; font-size: 1.1rem; min-height: 56px; }
+button.link { background: none; border: none; color: var(--accent); padding: 8px 4px; min-height: 0; font-weight: 600; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, .btn:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.full { width: 100%; }
+label { font-weight: 600; font-size: .9rem; display: flex; flex-direction: column; gap: 6px; }
+input[type=text], input[type=tel], input[type=number] {
+  font: 400 1rem var(--font-body); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink); width: 100%;
+}
+.check { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 500; }
+.check input { width: 22px; height: 22px; margin-top: 1px; accent-color: var(--accent); flex: none; }
+
+/* Baseline progress */
+.progress { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.progress > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
+
+/* Reading screen */
+.sentence {
+  font: 500 1.6rem/1.35 var(--font-display); text-wrap: balance; padding: 22px 18px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line); min-height: 7.5rem; display: flex; align-items: center;
+}
+.mic { width: 132px; height: 132px; border-radius: 50%; margin: 6px auto 0; display: flex; flex-direction: column; gap: 4px; font-size: .95rem; }
+.mic svg { width: 38px; height: 38px; }
+.mic.rec { background: var(--alert); border-color: var(--alert); color: #fff; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--alert) 45%, transparent); } 50% { box-shadow: 0 0 0 16px transparent; } }
+@media (prefers-reduced-motion: reduce) { .mic.rec { animation: none; } .progress > i { transition: none; } }
+canvas.meter { width: 100%; height: 56px; display: block; }
+.status { text-align: center; min-height: 3em; }
+.status.err { color: var(--alert); font-weight: 600; }
+
+/* Result */
+.verdict { border-radius: var(--radius); padding: 22px 18px; display: flex; flex-direction: column; gap: 10px; border: 1px solid transparent; }
+.verdict.low { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+.verdict.mid { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+.verdict.high { background: var(--alert-bg); border-color: color-mix(in srgb, var(--alert) 30%, transparent); }
+.verdict h1 { font-size: 1.55rem; }
+.verdict p { font-size: 1.05rem; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; letter-spacing: .02em; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.chip.low { color: var(--ok); background: var(--ok-bg); }
+.chip.mid { color: var(--warn); background: var(--warn-bg); }
+.chip.high { color: var(--alert); background: var(--alert-bg); }
+.feat { display: grid; grid-template-columns: minmax(0, 1fr) 42%; gap: 4px 12px; align-items: center; padding-block: 8px; border-top: 1px solid var(--line); }
+.feat:first-child { border-top: none; }
+.feat .name { font-weight: 600; font-size: .95rem; }
+.feat .desc { font-size: .82rem; color: var(--muted); grid-column: 1; }
+.dev { grid-column: 2; grid-row: 1 / span 2; position: relative; height: 22px; }
+.dev .band { position: absolute; top: 7px; height: 8px; left: 33.3%; width: 33.3%; background: var(--surface-2); border-radius: 4px; }
+.dev .axis { position: absolute; top: 10px; height: 2px; left: 0; right: 0; background: var(--line); }
+.dev .dot { position: absolute; top: 3px; width: 16px; height: 16px; border-radius: 50%; transform: translateX(-50%); border: 2px solid var(--surface); }
+.legend { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
+
+/* History */
+.hist { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 4px 12px; align-items: center; padding-block: 10px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.hist:first-child { border-top: none; }
+.stat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat { background: var(--surface-2); border-radius: 12px; padding: 12px; }
+.stat b { display: block; font: 600 1.5rem var(--font-display); font-variant-numeric: tabular-nums; }
+.note { font-size: .85rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 12px; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-weight: 600; z-index: 20; max-width: calc(100% - 32px); }
+.confirm { background: var(--alert-bg); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+footer.fine { font-size: .8rem; color: var(--muted); text-align: center; max-width: 34rem; margin: 8px auto 0; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--accent)"/><g fill="var(--accent-ink)"><rect x="7" y="13" width="3" height="6" rx="1.5"/><rect x="12" y="9" width="3" height="14" rx="1.5"/><rect x="17" y="6" width="3" height="20" rx="1.5"/><rect x="22" y="11" width="3" height="10" rx="1.5"/></g></svg>
+      Sound Check
+    </div>
+    <button class="link" id="navHome" hidden>Home</button>
+  </header>
+
+  <!-- HOME -->
+  <section id="vHome" class="stack" hidden>
+    <div class="card" id="introCard">
+      <h1>Hey. Let's hear how you sound.</h1>
+      <p>Read a couple of sentences out loud and I'll compare them with how you sound when you're sober. If something's off, I'll tell you.</p>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <span class="eyebrow">Your sober baseline</span>
+        <span class="small muted" id="baseLabel"></span>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="baseBar" style="width:0%"></i></div>
+      <p class="small muted" id="baseHint"></p>
+      <button id="btnEnroll">Add sober readings</button>
+    </div>
+    <button class="primary big" id="btnCheck">Check how I sound</button>
+    <p class="small muted" id="checkHint" style="text-align:center"></p>
+    <div class="row" style="justify-content:center; gap: 4px 18px">
+      <button class="link" id="btnHistory">History</button>
+      <button class="link" id="btnSettings">Settings</button>
+      <button class="link" id="btnAbout">How it works</button>
+    </div>
+  </section>
+
+  <!-- ENROLL INTRO -->
+  <section id="vEnrollIntro" class="stack" hidden>
+    <h1>Record your sober voice</h1>
+    <div class="card">
+      <p>You'll read 5 short sentences at your normal pace. Only do this when you haven't had anything to drink today.</p>
+      <p class="muted">The more variety, the better. Do a session in the morning, one in the evening, one when you're tired. Aim for 3 sessions on different days.</p>
+      <p class="muted small">Find a quiet spot and hold the device about where you would for a phone call. Use the same device you'll check with.</p>
+      <label class="check"><input type="checkbox" id="soberConfirm"> I haven't had any alcohol or other substances today.</label>
+    </div>
+    <button class="primary big" id="btnEnrollStart" disabled>Start</button>
+  </section>
+
+  <!-- READING (shared by enroll + check) -->
+  <section id="vRead" class="stack" hidden>
+    <div class="row" style="justify-content:space-between">
+      <span class="eyebrow" id="readStep"></span>
+      <button class="link" id="btnReadCancel">Cancel</button>
+    </div>
+    <p class="muted small" id="readPrompt">Tap the mic, wait a beat, then read this out loud at your normal pace.</p>
+    <div class="sentence" id="readSentence"></div>
+    <canvas class="meter" id="meter" width="600" height="112" aria-hidden="true"></canvas>
+    <button class="mic primary" id="btnMic" aria-label="Start recording">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span id="micLabel">Start</span>
+    </button>
+    <p class="status" id="readStatus" aria-live="polite"></p>
+    <button class="link" id="btnSkip" hidden>Skip this sentence</button>
+  </section>
+
+  <!-- ENROLL DONE -->
+  <section id="vEnrollDone" class="stack" hidden>
+    <div class="card">
+      <h1>Saved. Thanks!</h1>
+      <p id="enrollDoneText"></p>
+    </div>
+    <button class="primary big" id="btnEnrollDoneHome">Done</button>
+  </section>
+
+  <!-- RESULT -->
+  <section id="vResult" class="stack" hidden>
+    <div class="verdict" id="verdict">
+      <h1 id="vTitle"></h1>
+      <p id="vBody"></p>
+    </div>
+    <div class="stack" id="actions">
+      <a class="btn primary full" id="actCall" hidden></a>
+      <a class="btn full" id="actText" hidden></a>
+      <button class="full" id="actAddFriend" hidden>Add a friend to call</button>
+    </div>
+    <p class="note" id="driveNote">This app can't measure alcohol. Never use it to decide whether you're OK to drive. If you've been drinking, get a ride.</p>
+
+    <div class="card" id="feedbackCard">
+      <h3>Help me learn your voice</h3>
+      <p class="small muted">Had you been drinking before this check? Your honest answer makes future checks more accurate.</p>
+      <div class="row">
+        <button data-ans="none">No, nothing</button>
+        <button data-ans="some">Yes, a little</button>
+        <button data-ans="lots">Yes, quite a bit</button>
+      </div>
+      <label>Breathalyzer reading, if you have one (BAC %)
+        <input type="number" id="bacInput" inputmode="decimal" step="0.01" min="0" max="0.5" placeholder="e.g. 0.06">
+      </label>
+      <p class="small" id="feedbackMsg" aria-live="polite"></p>
+    </div>
+
+    <details class="card" id="detailsCard">
+      <summary><b>What I heard</b> <span class="muted small">compared with your usual</span></summary>
+      <div id="featList"></div>
+      <div class="legend"><span>much lower</span><span>your usual range</span><span>much higher</span></div>
+    </details>
+    <button class="big" id="btnResultHome">Done</button>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="vHistory" class="stack" hidden>
+    <h1>History</h1>
+    <div class="card" id="histSummary"></div>
+    <div class="card" id="histList"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="vSettings" class="stack" hidden>
+    <h1>Settings</h1>
+    <div class="card">
+      <h3>Your check-in friend</h3>
+      <p class="small muted">Someone you trust to pick up if the app thinks you don't sound right.</p>
+      <label>Name <input type="text" id="friendName" autocomplete="off" placeholder="e.g. Sam"></label>
+      <label>Phone number <input type="tel" id="friendPhone" autocomplete="off" placeholder="e.g. 555 123 4567"></label>
+    </div>
+    <div class="card">
+      <h3>Reading accuracy</h3>
+      <label class="check"><input type="checkbox" id="useWords"> Also check for misread words</label>
+      <p class="small muted">Uses your browser's speech recognition, which may send audio to Google or Apple to transcribe it. Everything else stays on this device. Sounds are analyzed and thrown away; only the measurements are kept.</p>
+    </div>
+    <div class="card">
+      <h3>Your data</h3>
+      <p class="small muted" id="dataSummary"></p>
+      <p class="small muted">Safari can clear website data after a week of not using it. Add Sound Check to your home screen to keep it, and export a backup now and then.</p>
+      <div class="row">
+        <button id="btnExport">Export backup</button>
+        <button id="btnImport">Import backup</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <button class="link" id="btnReset" style="align-self:flex-start; color: var(--alert)">Erase everything</button>
+      <div class="confirm" id="resetConfirm" hidden>
+        <p><b>Erase your baseline, history and settings?</b> This can't be undone.</p>
+        <div class="row"><button id="btnResetYes" style="background:var(--alert);color:#fff;border-color:var(--alert)">Erase</button><button id="btnResetNo">Keep my data</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="vAbout" class="stack" hidden>
+    <h1>How it works</h1>
+    <div class="card">
+      <p>Alcohol changes how you talk: you tend to slow down, pause more, slur consonants and lose some control of your pitch and volume. Everyone's voice is different, so Sound Check compares you only with yourself.</p>
+      <p>Each reading measures:</p>
+      <ul style="margin:0; padding-left: 1.2em" class="stack">
+        <li><b>Speaking speed</b>: syllables per second while you're talking.</li>
+        <li><b>Pauses</b>: how much of the sentence is silence.</li>
+        <li><b>Crisp consonants</b>: high-frequency energy from sounds like "s" and "t", which get softer when speech slurs.</li>
+        <li><b>Voice and volume steadiness</b>: small wobbles from moment to moment.</li>
+        <li><b>Pitch and expressiveness</b>: how high your voice is and how much it moves.</li>
+        <li><b>Reading accuracy</b> (optional): misread or skipped words.</li>
+      </ul>
+      <p>A check is scored by how far those measurements fall outside your normal range.</p>
+    </div>
+    <div class="card">
+      <h3>What it can't do</h3>
+      <p>It isn't a breathalyzer and it can't tell you your blood alcohol level. Being tired, sick, stressed or in a noisy room can also make you sound different. Someone who's been drinking can still sound normal. Treat it as a friend's hunch, not a test.</p>
+      <p class="muted small">This is an early prototype. Your answers after each check show whether it's working for you; see History.</p>
+    </div>
+  </section>
+</main>
+<footer class="fine">Sound Check is not a breathalyzer and can't tell you whether it's safe to drive.</footer>
+
+<script>
+"use strict";
+// ---------- Sentences (fixed set, known syllable counts) ----------
+const SENTENCES = [
+  { id: "shells",   syl: 15, text: "She sells sea shells by the seashore on sunny summer Sundays." },
+  { id: "peppers",  syl: 13, text: "Peter picked a peck of pickled peppers from the patch." },
+  { id: "stats",    syl: 20, text: "Statistics show that specific strategies strengthen structural stability." },
+  { id: "coffee",   syl: 16, text: "A proper copper coffee pot keeps the coffee perfectly hot." },
+  { id: "lorry",    syl: 14, text: "Red lorry, yellow lorry, rolling slowly round the bend." },
+  { id: "thieves",  syl: 11, text: "Three thin thieves thought a thousand thoughts on Thursday." },
+  { id: "snails",   syl: 13, text: "Six slippery snails slid slowly seaward through the sand." },
+  { id: "pacific",  syl: 19, text: "The specific Pacific Ocean is particularly peaceful in spring." },
+];
+const SENT_BY_ID = Object.fromEntries(SENTENCES.map(s => [s.id, s]));
+
+// ---------- Features ----------
+// dir: -1 = lower is a warning sign, +1 = higher is, 0 = either way. floor = smallest spread treated as meaningful.
+const FEATURES = [
+  { key: "rate",        label: "Speaking speed",    dir: -1, w: 1.3, floor: 0.35, fmt: v => v.toFixed(1) + " syll/s", hi: "faster than usual", lo: "slower than usual" },
+  { key: "pauseRatio",  label: "Pauses",            dir:  1, w: 1.0, floor: 0.04, fmt: v => Math.round(v * 100) + "% silence", hi: "pausing more than usual", lo: "pausing less than usual" },
+  { key: "crisp",       label: "Crisp consonants",  dir: -1, w: 1.0, floor: 1.5,  fmt: v => v.toFixed(1) + " dB", hi: "crisper than usual", lo: "softer and more slurred than usual" },
+  { key: "pitchWobble", label: "Voice steadiness",  dir:  1, w: 0.8, floor: 0.08, fmt: v => v.toFixed(2) + " st", hi: "shakier than usual", lo: "steadier than usual" },
+  { key: "loudWobble",  label: "Volume steadiness", dir:  1, w: 0.6, floor: 0.4,  fmt: v => v.toFixed(1) + " dB", hi: "less even in volume than usual", lo: "more even in volume than usual" },
+  { key: "pitchRange",  label: "Expressiveness",    dir:  0, w: 0.6, floor: 0.4,  fmt: v => v.toFixed(1) + " st", hi: "more up-and-down than usual", lo: "flatter than usual" },
+  { key: "pitchMean",   label: "Voice pitch",       dir:  0, w: 0.5, floor: 1.0,  fmt: v => Math.round(100 * Math.pow(2, v / 12)) + " Hz", hi: "higher-pitched than usual", lo: "lower-pitched than usual" },
+  { key: "acc",         label: "Reading accuracy",  dir: -1, w: 1.3, floor: 0.06, fmt: v => Math.round(v * 100) + "%", hi: "reading more accurately than usual", lo: "misreading more words than usual" },
+];
+const MIN_BASELINE = 5;
+
+// ---------- Storage ----------
+const KEY = "soundcheck.v1";
+function blank() { return { v: 1, settings: { friendName: "", friendPhone: "", useWords: false }, baseline: [], checks: [] }; }
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && Array.isArray(s.baseline)) return Object.assign(blank(), s); } catch (e) {}
+  return blank();
+}
+let S = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("Couldn't save on this device"); } }
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const median = a => { const b = [...a].sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+function sd(a) { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); }
+function dayKey(t) { const d = new Date(t); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); }
+function shuffle(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+let toastTimer;
+function toast(msg) {
+  let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+// ---------- Views ----------
+const VIEWS = ["vHome", "vEnrollIntro", "vRead", "vEnrollDone", "vResult", "vHistory", "vSettings", "vAbout"];
+function show(id) {
+  VIEWS.forEach(v => { $(v).hidden = v !== id; });
+  $("navHome").hidden = id === "vHome" || id === "vRead";
+  window.scrollTo(0, 0);
+  if (id === "vHome") renderHome();
+  if (id === "vHistory") renderHistory();
+  if (id === "vSettings") renderSettings();
+}
+$("navHome").onclick = () => { releaseMic(); show("vHome"); };
+
+function baselineInfo() {
+  const n = S.baseline.length;
+  const days = new Set(S.baseline.map(b => dayKey(b.t))).size;
+  let strength = "Not started", pct = 0;
+  if (n > 0) { strength = "Getting started"; pct = Math.min(100, n / 20 * 100); }
+  if (n >= 10 && days >= 2) strength = "Good";
+  if (n >= 20 && days >= 3) strength = "Strong";
+  return { n, days, strength, pct };
+}
+function renderHome() {
+  const b = baselineInfo();
+  $("baseLabel").textContent = b.n ? `${b.n} readings · ${b.days} ${b.days === 1 ? "day" : "days"} · ${b.strength}` : "None yet";
+  $("baseBar").style.width = Math.max(b.pct, b.n ? 4 : 0) + "%";
+  $("baseHint").textContent =
+    b.n === 0 ? "Start here. It takes about a minute, and works best when done sober on 3 different days." :
+    b.n < MIN_BASELINE ? `Read ${MIN_BASELINE - b.n} more sentences before your first check.` :
+    b.strength === "Strong" ? "Your baseline is solid. Add readings now and then, especially if you've been sick or got a new phone." :
+    "Checks work now. Add sober sessions on other days and times to make them more reliable.";
+  $("introCard").hidden = b.n >= MIN_BASELINE;
+  $("btnEnroll").textContent = b.n ? "Add more sober readings" : "Record my sober voice";
+  $("btnEnroll").className = b.n ? "" : "primary";
+  $("btnCheck").disabled = b.n < MIN_BASELINE;
+  $("btnCheck").hidden = b.n === 0;
+  $("checkHint").textContent = b.n >= MIN_BASELINE ? "Takes about 20 seconds. Two sentences." : "";
+}
+
+// ---------- Audio ----------
+let ctx = null, stream = null;
+async function ensureMic() {
+  if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); }
+  const resumed = ctx.state === "suspended" ? ctx.resume() : Promise.resolve();
+  if (!stream || !stream.getAudioTracks().some(t => t.readyState === "live")) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("nomic");
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+  }
+  await resumed;
+}
+function releaseMic() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+
+function startRecording({ onLevel, onAutoStop }) {
+  const sr = ctx.sampleRate;
+  const src = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(2048, 1, 1);
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  const chunks = []; let total = 0, done = false, speech = false, quietMs = 0, auto = false;
+  const early = [];
+  proc.onaudioprocess = e => {
+    if (done) return;
+    const d = new Float32Array(e.inputBuffer.getChannelData(0));
+    chunks.push(d); total += d.length;
+    let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+    const db = 10 * Math.log10(s / d.length + 1e-12);
+    const ms = d.length / sr * 1000, tms = total / sr * 1000;
+    if (tms < 450) early.push(db);
+    const nf = early.length ? Math.min(...early) : -70;
+    const thr = Math.max(nf + 14, -52);
+    if (tms > 450 && db > thr) { speech = true; quietMs = 0; } else if (speech) quietMs += ms;
+    onLevel && onLevel(db, nf);
+    if (!auto && ((speech && quietMs > 1600) || tms > 18000)) { auto = true; onAutoStop && onAutoStop(); }
+  };
+  src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+  return {
+    stop() {
+      done = true;
+      try { src.disconnect(); proc.disconnect(); mute.disconnect(); } catch (e) {}
+      const x = new Float32Array(total); let o = 0; for (const c of chunks) { x.set(c, o); o += c.length; }
+      return { x, sr };
+    }
+  };
+}
+
+// Optional browser speech recognition for reading accuracy.
+function startWords() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || !S.settings.useWords) return null;
+  let text = "", endRes; const ended = new Promise(r => { endRes = r; });
+  try {
+    const r = new SR(); r.lang = "en-US"; r.continuous = true; r.interimResults = false;
+    r.onresult = e => { let t = ""; for (const res of e.results) t += res[0].transcript + " "; text = t; };
+    r.onerror = () => {}; r.onend = () => endRes();
+    r.start();
+    return { async finish() { try { r.stop(); } catch (e) {} await Promise.race([ended, sleep(2500)]); return text.trim(); } };
+  } catch (e) { return null; }
+}
+function letters(s) { return s.toLowerCase().replace(/[^a-z]/g, ""); }
+function lev(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function readingAccuracy(expected, heard) {
+  const a = letters(expected), b = letters(heard);
+  if (!b.length) return null;
+  return Math.max(0, 1 - lev(a, b) / a.length);
+}
+
+// ---------- Signal analysis ----------
+function biquad(x, sr, f0, type) {
+  f0 = Math.min(f0, sr * 0.45);
+  const w = 2 * Math.PI * f0 / sr, c = Math.cos(w), a = Math.sin(w) / (2 * Math.SQRT1_2);
+  let b0, b1, b2;
+  if (type === "hp") { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; } else { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; }
+  const a0 = 1 + a, a1 = -2 * c, a2 = 1 - a;
+  b0 /= a0; b1 /= a0; b2 /= a0; const A1 = a1 / a0, A2 = a2 / a0;
+  const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) { const v = x[i]; const o = b0 * v + b1 * x1 + b2 * x2 - A1 * y1 - A2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o; }
+  return y;
+}
+
+// YIN pitch estimate for one frame. Returns Hz or 0 when unvoiced.
+function yin(y, start, W, tMin, tMax, sr) {
+  const d = new Float32Array(tMax + 2);
+  for (let t = 1; t <= tMax + 1; t++) { let s = 0; for (let j = 0; j < W; j++) { const q = y[start + j] - y[start + j + t]; s += q * q; } d[t] = s; }
+  let run = 0; const cm = new Float32Array(tMax + 2); cm[0] = 1;
+  for (let t = 1; t <= tMax + 1; t++) { run += d[t]; cm[t] = run > 0 ? d[t] * t / run : 1; }
+  let tau = -1;
+  for (let t = tMin; t <= tMax; t++) { if (cm[t] < 0.18) { while (t + 1 <= tMax && cm[t + 1] < cm[t]) t++; tau = t; break; } }
+  if (tau < 0) return 0;
+  const a = cm[tau - 1], b = cm[tau], c = cm[tau + 1];
+  const den = a - 2 * b + c; const shift = den !== 0 ? 0.5 * (a - c) / den : 0;
+  return sr / (tau + Math.max(-1, Math.min(1, shift)));
+}
+
+function analyze(x, sr, syl) {
+  const hop = Math.round(sr * 0.01), win = Math.round(sr * 0.03);
+  const n = Math.floor((x.length - win) / hop);
+  if (n < 80) return { error: "short" };
+  let clip = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > 0.98) clip++;
+  const hp = biquad(x, sr, 3500, "hp");
+  const db = new Float32Array(n), hpr = new Float32Array(n);
+  for (let f = 0; f < n; f++) {
+    const o = f * hop; let e = 0, h = 0;
+    for (let i = 0; i < win; i++) { const v = x[o + i]; e += v * v; const w = hp[o + i]; h += w * w; }
+    db[f] = 10 * Math.log10(e / win + 1e-12);
+    hpr[f] = 10 * Math.log10((h + 1e-12) / (e + 1e-12));
+  }
+  const sorted = Array.from(db).sort((a, b) => a - b);
+  const noise = sorted[Math.floor(n * 0.08)], peak = sorted[Math.floor(n * 0.985)];
+  if (peak < -52) return { error: "quiet" };
+  if (peak - noise < 16) return { error: "noisy" };
+  if (clip / x.length > 0.003) return { error: "loud" };
+  const thr = Math.max(noise + 10, peak - 32);
+  const sp = new Uint8Array(n); for (let f = 0; f < n; f++) sp[f] = db[f] > thr ? 1 : 0;
+  // Drop speech blips shorter than 50 ms (clicks, bumps).
+  for (let f = 0; f < n;) { if (!sp[f]) { f++; continue; } let g = f; while (g < n && sp[g]) g++; if (g - f < 5) for (let k = f; k < g; k++) sp[k] = 0; f = g; }
+  let first = sp.indexOf(1), last = sp.lastIndexOf(1);
+  if (first < 0) return { error: "quiet" };
+  let pause = 0;
+  for (let f = first; f <= last;) { if (sp[f]) { f++; continue; } let g = f; while (g <= last && !sp[g]) g++; if (g - f >= 20) pause += g - f; f = g; }
+  const span = (last - first + 1) * 0.01, pauseT = pause * 0.01, speak = span - pauseT;
+  if (span < 1.2) return { error: "short" };
+  const rate = syl / speak, pauseRatio = pauseT / span;
+  if (rate > 9.5 || rate < 1.0) return { error: "partial" };
+
+  // Pitch on a ~12 kHz copy.
+  const fac = Math.max(1, Math.round(sr / 12000)), sr2 = sr / fac;
+  const lp = fac > 1 ? biquad(biquad(x, sr, 3000, "lp"), sr, 3000, "lp") : x;
+  const y = new Float32Array(Math.floor(x.length / fac)); for (let i = 0; i < y.length; i++) y[i] = lp[i * fac];
+  const W = Math.round(0.025 * sr2), tMin = Math.floor(sr2 / 420), tMax = Math.ceil(sr2 / 65);
+  const st = new Float32Array(n).fill(NaN);
+  for (let f = first; f <= last; f++) {
+    if (!sp[f] || db[f] < thr + 3) continue;
+    const s = Math.round(f * hop / fac); if (s + W + tMax + 2 >= y.length) break;
+    const hz = yin(y, s, W, tMin, tMax, sr2);
+    if (hz > 0) st[f] = 12 * Math.log2(hz / 100);
+  }
+  const voicedVals = Array.from(st).filter(v => !isNaN(v));
+  if (voicedVals.length < 25) return { error: "novoice" };
+  const med = median(voicedVals);
+  for (let f = 0; f < n; f++) if (!isNaN(st[f]) && Math.abs(st[f] - med) > 8) st[f] = NaN; // drop octave errors
+  const clean = Array.from(st).filter(v => !isNaN(v));
+  const dSt = [], dDb = [];
+  for (let f = 1; f < n; f++) if (!isNaN(st[f]) && !isNaN(st[f - 1])) { const q = Math.abs(st[f] - st[f - 1]); if (q < 2) dSt.push(q); dDb.push(Math.abs(db[f] - db[f - 1])); }
+  if (dSt.length < 15) return { error: "novoice" };
+
+  const spHp = []; for (let f = first; f <= last; f++) if (sp[f]) spHp.push(hpr[f]);
+  spHp.sort((a, b) => b - a);
+  const crisp = mean(spHp.slice(0, Math.max(5, Math.floor(spHp.length * 0.2))));
+
+  return {
+    f: { rate, pauseRatio, crisp, pitchWobble: median(dSt), loudWobble: median(dDb), pitchRange: sd(clean), pitchMean: median(clean) },
+    q: { noise, peak, span }
+  };
+}
+
+const ERRORS = {
+  short: "That was too short. Read the whole sentence, then pause.",
+  quiet: "I could barely hear you. Hold the device a little closer or speak up.",
+  noisy: "It's too noisy to hear you clearly. Find a quieter spot if you can.",
+  loud: "That was so loud it distorted. Hold the device a bit farther away.",
+  partial: "I don't think I caught the whole sentence. Try again at your normal pace.",
+  novoice: "I couldn't pick out your voice. Try again a little closer to the mic.",
+  nomic: "This browser can't use the microphone. Try Chrome on Android or Safari on iPad.",
+  denied: "Microphone access was blocked. Allow it in your browser's site settings, then try again.",
+};
+
+// ---------- Reading flow ----------
+let readCtl = null;
+const meter = { ctx: $("meter").getContext("2d"), vals: [] };
+function drawMeter(db, nf) {
+  const c = $("meter"), g = meter.ctx, cs = getComputedStyle(document.documentElement);
+  const v = Math.max(0, Math.min(1, (db - (nf ?? -70) - 4) / 45));
+  meter.vals.push(v); if (meter.vals.length > 60) meter.vals.shift();
+  g.clearRect(0, 0, c.width, c.height);
+  const bw = c.width / 60; g.fillStyle = cs.getPropertyValue("--accent").trim() || "#1577a6";
+  meter.vals.forEach((q, i) => { const h = Math.max(4, q * c.height); g.fillRect(i * bw + 2, (c.height - h) / 2, bw - 4, h); });
+}
+function clearMeter() { meter.vals = []; const c = $("meter"); meter.ctx.clearRect(0, 0, c.width, c.height); }
+
+// Reads a list of sentences; resolves with [{sentenceId, f}] or null if cancelled.
+function runReadings(list, stepLabel) {
+  return new Promise(resolve => {
+    const out = []; let i = 0, rec = null, words = null, busy = false;
+    const setMic = (on) => { $("btnMic").classList.toggle("rec", on); $("micLabel").textContent = on ? "Done" : "Start"; $("btnMic").setAttribute("aria-label", on ? "Stop recording" : "Start recording"); };
+    const status = (t, err) => { $("readStatus").textContent = t || ""; $("readStatus").classList.toggle("err", !!err); };
+    function showSentence() {
+      const s = list[i];
+      $("readStep").textContent = stepLabel(i, list.length);
+      $("readSentence").textContent = s.text;
+      $("btnSkip").hidden = true; setMic(false); status(""); clearMeter();
+      $("btnMic").disabled = false;
+    }
+    async function stopAndAnalyze() {
+      if (!rec || busy) return; busy = true;
+      const { x, sr } = rec.stop(); rec = null; setMic(false);
+      $("btnMic").disabled = true; status("Listening back…");
+      const heard = words ? await words.finish() : null; words = null;
+      await sleep(30);
+      const s = list[i];
+      let r; try { r = analyze(x, sr, s.syl); } catch (e) { r = { error: "novoice" }; }
+      busy = false; $("btnMic").disabled = false;
+      if (r.error) { status(ERRORS[r.error], true); $("btnSkip").hidden = false; return; }
+      if (heard != null) { const a = readingAccuracy(s.text, heard); if (a != null) r.f.acc = a; }
+      out.push({ sentenceId: s.id, f: r.f, t: Date.now() });
+      status("Got it.");
+      await sleep(550);
+      next();
+    }
+    function next() { i++; if (i >= list.length) { finish(out); } else showSentence(); }
+    function finish(v) { if (rec) { rec.stop(); rec = null; } readCtl = null; releaseMic(); resolve(v); }
+    $("btnMic").onclick = async () => {
+      if (busy) return;
+      if (rec) { stopAndAnalyze(); return; }
+      status("");
+      try { await ensureMic(); }
+      catch (e) { status(e && e.message === "nomic" ? ERRORS.nomic : ERRORS.denied, true); return; }
+      words = startWords();
+      rec = startRecording({ onLevel: drawMeter, onAutoStop: () => setTimeout(stopAndAnalyze, 0) });
+      setMic(true); status("Listening… tap Done when you finish, or just pause.");
+    };
+    $("btnSkip").onclick = () => next();
+    $("btnReadCancel").onclick = () => finish(null);
+    readCtl = { finish };
+    show("vRead"); showSentence();
+  });
+}
+
+// ---------- Enrollment ----------
+$("btnEnroll").onclick = () => { $("soberConfirm").checked = false; $("btnEnrollStart").disabled = true; show("vEnrollIntro"); };
+$("btnAbout").onclick = () => show("vAbout");
+$("btnHistory").onclick = () => show("vHistory");
+$("btnSettings").onclick = () => show("vSettings");
+$("soberConfirm").onchange = e => { $("btnEnrollStart").disabled = !e.target.checked; };
+$("btnEnrollStart").onclick = async () => {
+  const counts = {}; SENTENCES.forEach(s => counts[s.id] = 0); S.baseline.forEach(b => { if (counts[b.sentenceId] != null) counts[b.sentenceId]++; });
+  const list = shuffle(SENTENCES).sort((a, b) => counts[a.id] - counts[b.id]).slice(0, 5);
+  const got = await runReadings(list, (i, n) => `Sober reading ${i + 1} of ${n}`);
+  if (!got) { show("vHome"); return; }
+  got.forEach(g => S.baseline.push({ ...g, src: "enroll" }));
+  save();
+  const b = baselineInfo();
+  $("enrollDoneText").textContent = got.length === 0 ? "No readings were saved that time. Try again somewhere quieter." :
+    `Added ${got.length} ${got.length === 1 ? "reading" : "readings"}. Your baseline now has ${b.n} from ${b.days} ${b.days === 1 ? "day" : "days"}.` +
+    (b.n < MIN_BASELINE ? ` Do one more session to unlock checks.` : b.days < 3 ? " Come back on another day, at a different time, to make it stronger." : "");
+  show("vEnrollDone");
+};
+$("btnEnrollDoneHome").onclick = () => show("vHome");
+
+// ---------- Checking ----------
+// Per feature: overall mean/spread, plus each sentence's own mean and the spread within a sentence,
+// so a check is compared with earlier readings of the same sentence when there are enough.
+function baseModel(key) {
+  const all = [], groups = {};
+  for (const b of S.baseline) { const v = b.f[key]; if (!Number.isFinite(v)) continue; all.push(v); (groups[b.sentenceId] ||= []).push(v); }
+  const sentMean = {}; let ss = 0, nw = 0, g = 0;
+  for (const id in groups) { const a = groups[id]; if (a.length < 2) continue; const m = mean(a); sentMean[id] = m; a.forEach(v => { ss += (v - m) ** 2; }); nw += a.length; g++; }
+  const withinSd = nw - g >= 3 ? Math.sqrt(ss / (nw - g)) : null;
+  return { n: all.length, mean: all.length ? mean(all) : NaN, sd: sd(all), sentMean, withinSd };
+}
+function compare(samples) {
+  const rows = []; let num = 0, den = 0, strong = 0;
+  for (const F of FEATURES) {
+    const m = baseModel(F.key);
+    const zs = [], vs = [], refs = [];
+    for (const s of samples) {
+      const v = s.f[F.key]; if (!Number.isFinite(v)) continue;
+      let ref, spread;
+      if (F.key === "acc" && m.n < 3) { ref = 0.95; spread = F.floor; }
+      else if (m.n < 3) continue;
+      else if (m.withinSd != null && m.sentMean[s.sentenceId] != null) { ref = m.sentMean[s.sentenceId]; spread = Math.max(m.withinSd, F.floor); }
+      else { ref = m.mean; spread = Math.max(m.sd, F.floor); }
+      zs.push((v - ref) / spread); vs.push(v); refs.push(ref);
+    }
+    if (!zs.length) continue;
+    const z = mean(zs);
+    let c = F.dir === 0 ? Math.max(0, Math.abs(z) - 0.5) * 0.8 : Math.max(0, F.dir * z);
+    c = Math.min(c, 4);
+    num += F.w * c; den += F.w; if (c >= 2.5) strong++;
+    rows.push({ key: F.key, v: mean(vs), mean: mean(refs), z, c });
+  }
+  const score = den ? num / den : 0;
+  const level = (score >= 1.5 || strong >= 3) ? "high" : (score >= 1.0 || strong >= 2) ? "mid" : "low";
+  return { score, level, rows };
+}
+function avgFeatures(samples) {
+  const f = {};
+  for (const F of FEATURES) { const vals = samples.map(s => s.f[F.key]).filter(Number.isFinite); if (vals.length) f[F.key] = mean(vals); }
+  return f;
+}
+
+let current = null;
+$("btnCheck").onclick = async () => {
+  // Prefer sentences you've read most often while sober.
+  const counts = {}; S.baseline.forEach(b => { counts[b.sentenceId] = (counts[b.sentenceId] || 0) + 1; });
+  const list = shuffle(SENTENCES.filter(s => counts[s.id])).sort((a, b) => Math.min(counts[b.id], 3) - Math.min(counts[a.id], 3)).slice(0, 2);
+  if (list.length < 2) list.push(...shuffle(SENTENCES.filter(s => !list.includes(s))).slice(0, 2 - list.length));
+  const got = await runReadings(list, (i, n) => `Check · sentence ${i + 1} of ${n}`);
+  if (!got) { show("vHome"); return; }
+  if (!got.length) { toast("No usable readings. Try again somewhere quieter."); show("vHome"); return; }
+  const f = avgFeatures(got);
+  const res = compare(got);
+  current = { t: Date.now(), samples: got, f, score: res.score, level: res.level, answer: null, bac: null };
+  S.checks.push(current); save();
+  renderResult(res);
+  show("vResult");
+};
+
+function describe(rows) {
+  const meta = Object.fromEntries(FEATURES.map(F => [F.key, F]));
+  return rows.filter(r => r.c >= 1).sort((a, b) => b.c - a.c).slice(0, 2).map(r => r.z > 0 ? meta[r.key].hi : meta[r.key].lo);
+}
+function joinAnd(a) { return a.length <= 1 ? (a[0] || "") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+
+function renderResult(res) {
+  const reasons = describe(res.rows);
+  const v = $("verdict"); v.className = "verdict " + res.level;
+  const why = reasons.length ? `You're ${joinAnd(reasons)}. ` : "";
+  if (res.level === "high") {
+    $("vTitle").textContent = "Hey, you don't sound like yourself.";
+    $("vBody").textContent = `${why}Have you been drinking? If so, get some water and maybe call it a night. If not, still get some water, and call a friend to see what they think, because you don't sound well.`;
+  } else if (res.level === "mid") {
+    $("vTitle").textContent = "You sound a little different tonight.";
+    $("vBody").textContent = `${why}If you've been drinking, have some water and take it slow. If you're not sure how you're doing, a breathalyzer will tell you.`;
+  } else {
+    $("vTitle").textContent = "You sound like your usual self.";
+    $("vBody").textContent = "Nothing stood out compared with your sober baseline. That isn't a green light to drive. If you've been drinking at all, use a breathalyzer or get a ride.";
+  }
+  const name = S.settings.friendName.trim() || "my friend";
+  const phone = S.settings.friendPhone.replace(/[^\d+]/g, "");
+  const worried = res.level !== "low";
+  $("actCall").hidden = !(worried && phone); $("actText").hidden = !(worried && phone);
+  $("actAddFriend").hidden = !(worried && !phone);
+  if (phone) {
+    $("actCall").textContent = "Call " + name; $("actCall").href = "tel:" + phone;
+    $("actText").textContent = "Text " + name;
+    $("actText").href = "sms:" + phone + "?&body=" + encodeURIComponent("Hey, can you check in on me? My Sound Check app says I don't sound like myself tonight.");
+  }
+  $("driveNote").hidden = false;
+  // Feedback
+  document.querySelectorAll("#feedbackCard [data-ans]").forEach(b => b.classList.remove("primary"));
+  $("bacInput").value = ""; $("feedbackMsg").textContent = "";
+  // Details
+  const meta = Object.fromEntries(FEATURES.map(F => [F.key, F]));
+  const list = $("featList"); list.textContent = "";
+  res.rows.forEach(r => {
+    const F = meta[r.key];
+    const row = document.createElement("div"); row.className = "feat";
+    const nm = document.createElement("div"); nm.className = "name"; nm.textContent = F.label;
+    const ds = document.createElement("div"); ds.className = "desc"; ds.textContent = `${F.fmt(r.v)} · usual ${F.fmt(r.mean)}`;
+    const dev = document.createElement("div"); dev.className = "dev";
+    dev.innerHTML = '<div class="axis"></div><div class="band"></div><div class="dot"></div>';
+    const pos = 50 + Math.max(-3, Math.min(3, r.z)) / 3 * 50;
+    const dot = dev.querySelector(".dot"); dot.style.left = pos + "%";
+    dot.style.background = r.c >= 2 ? "var(--alert)" : r.c >= 1 ? "var(--warn)" : "var(--ok)";
+    row.append(nm, dev, ds); list.appendChild(row);
+  });
+}
+
+document.querySelectorAll("#feedbackCard [data-ans]").forEach(btn => {
+  btn.onclick = () => {
+    if (!current) return;
+    const ans = btn.dataset.ans;
+    document.querySelectorAll("#feedbackCard [data-ans]").forEach(b => b.classList.toggle("primary", b === btn));
+    const prev = current.answer; current.answer = ans;
+    // A confirmed sober check teaches the app your range, so it becomes part of the baseline.
+    const tag = "check-" + current.t;
+    S.baseline = S.baseline.filter(b => b.src !== tag);
+    if (ans === "none") current.samples.forEach(s => S.baseline.push({ ...s, src: tag }));
+    save();
+    $("feedbackMsg").textContent = ans === "none" ? "Thanks. I've added this to your sober baseline." : "Thanks, saved. This helps you see whether checks catch it.";
+  };
+});
+$("bacInput").oninput = e => {
+  if (!current) return;
+  const v = parseFloat(e.target.value); current.bac = Number.isFinite(v) && v >= 0 && v < 1 ? v : null; save();
+};
+$("actAddFriend").onclick = () => show("vSettings");
+$("btnResultHome").onclick = () => show("vHome");
+
+// ---------- History ----------
+const LEVEL_TEXT = { low: "Sounded normal", mid: "A little different", high: "Didn't sound like you" };
+const ANS_TEXT = { none: "Sober", some: "Had a little", lots: "Had quite a bit" };
+function renderHistory() {
+  const sum = $("histSummary"), list = $("histList");
+  sum.textContent = ""; list.textContent = "";
+  const checks = [...S.checks].reverse();
+  const sober = S.checks.filter(c => c.answer === "none"), drank = S.checks.filter(c => c.answer === "some" || c.answer === "lots");
+  const h = document.createElement("h3"); h.textContent = "Is it working for you?"; sum.appendChild(h);
+  if (sober.length && drank.length) {
+    const pair = document.createElement("div"); pair.className = "stat-pair";
+    [["Avg. score when sober", sober], ["Avg. score after drinking", drank]].forEach(([label, arr]) => {
+      const d = document.createElement("div"); d.className = "stat";
+      const b = document.createElement("b"); b.textContent = mean(arr.map(c => c.score)).toFixed(2);
+      const s = document.createElement("span"); s.className = "small muted"; s.textContent = `${label} (${arr.length})`;
+      d.append(b, s); pair.appendChild(d);
+    });
+    sum.appendChild(pair);
+    const p = document.createElement("p"); p.className = "small muted";
+    p.textContent = "Higher means more different from your baseline. If the two numbers are close, checks aren't telling these apart for you yet. A stronger baseline usually helps.";
+    sum.appendChild(p);
+  } else {
+    const p = document.createElement("p"); p.className = "small muted";
+    p.textContent = "Answer \"Had you been drinking?\" after your checks. Once you have both sober and drinking checks, this shows whether the scores tell them apart.";
+    sum.appendChild(p);
+  }
+  if (!checks.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No checks yet."; list.appendChild(p); return; }
+  checks.forEach(c => {
+    const row = document.createElement("div"); row.className = "hist";
+    const chip = document.createElement("span"); chip.className = "chip " + c.level; chip.textContent = c.score.toFixed(2);
+    const mid = document.createElement("div");
+    const t1 = document.createElement("div"); t1.style.fontWeight = "600"; t1.textContent = LEVEL_TEXT[c.level];
+    const t2 = document.createElement("div"); t2.className = "small muted";
+    t2.textContent = new Date(c.t).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    mid.append(t1, t2);
+    const right = document.createElement("div"); right.className = "small"; right.style.textAlign = "right";
+    right.textContent = (c.answer ? ANS_TEXT[c.answer] : "—") + (c.bac != null ? ` · ${c.bac.toFixed(2)}%` : "");
+    row.append(chip, mid, right); list.appendChild(row);
+  });
+}
+
+// ---------- Settings ----------
+function renderSettings() {
+  $("friendName").value = S.settings.friendName; $("friendPhone").value = S.settings.friendPhone;
+  const hasSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  $("useWords").checked = !!S.settings.useWords && hasSR; $("useWords").disabled = !hasSR;
+  const b = baselineInfo();
+  $("dataSummary").textContent = `${b.n} baseline readings, ${S.checks.length} checks. Stored only in this browser on this device.` + (hasSR ? "" : " Speech recognition isn't available in this browser.");
+  $("resetConfirm").hidden = true;
+}
+$("friendName").oninput = e => { S.settings.friendName = e.target.value.slice(0, 40); save(); };
+$("friendPhone").oninput = e => { S.settings.friendPhone = e.target.value.slice(0, 30); save(); };
+$("useWords").onchange = e => { S.settings.useWords = e.target.checked; save(); };
+$("btnExport").onclick = () => {
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "sound-check-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+$("btnImport").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d || d.v !== 1 || !Array.isArray(d.baseline) || !Array.isArray(d.checks)) throw 0;
+    S = Object.assign(blank(), d); save(); renderSettings(); toast("Backup imported");
+  } catch (err) { toast("That file isn't a Sound Check backup"); }
+  e.target.value = "";
+};
+$("btnReset").onclick = () => { $("resetConfirm").hidden = false; };
+$("btnResetNo").onclick = () => { $("resetConfirm").hidden = true; };
+$("btnResetYes").onclick = () => { S = blank(); save(); toast("Everything erased"); show("vHome"); };
+
+document.addEventListener("visibilitychange", () => { if (document.hidden && readCtl) readCtl.finish(null), show("vHome"); });
+
+// Expose analysis for testing.
+window.SoundCheck = { analyze, compare, readingAccuracy, get state() { return S; } };
+show("vHome");
+</script>
+</body>
+</html>
