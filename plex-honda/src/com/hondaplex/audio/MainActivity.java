@@ -1,6 +1,7 @@
 package com.hondaplex.audio;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.media.AudioManager;
@@ -56,7 +57,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
 
     private void start() {
         stack.clear();
-        header.setText("Plex Audio");
+        header.setText("Plex");
         show("Connecting…", null, null);
         final String token = prefs.getString("token", null);
         run(new Job() { public Object run() throws Exception {
@@ -133,6 +134,11 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         Screen s = top();
         if (pos == s.items.size()) { load(s, s.next); return; }
         PlexApi.Item it = s.items.get(pos);
+        if (it.video) {
+            VideoActivity.next = it;
+            startActivity(new Intent(this, VideoActivity.class));
+            return;
+        }
         if (!it.isTrack()) { openScreen(it.title, it.path); return; }
         ArrayList<PlexApi.Item> q = new ArrayList<PlexApi.Item>();
         int at = 0;

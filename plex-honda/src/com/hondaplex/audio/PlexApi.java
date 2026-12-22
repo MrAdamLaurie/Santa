@@ -21,6 +21,8 @@ class PlexApi {
     static class Item {
         String title = "", subtitle = "", path;      // path: what to open; null for a track
         String ratingKey, partKey, codec = "";       // set for tracks
+        boolean video;                               // a film, episode or clip
+        int viewOffset, duration;                    // milliseconds
         boolean isTrack() { return partKey != null; }
     }
     static class Page {
@@ -48,8 +50,8 @@ class PlexApi {
         c.setReadTimeout(Math.max(timeoutMs, 20000));
         c.setRequestProperty("Accept", "application/json");
         c.setRequestProperty("X-Plex-Client-Identifier", clientId);
-        c.setRequestProperty("X-Plex-Product", "Plex Audio (Android 4.2)");
-        c.setRequestProperty("X-Plex-Version", "0.1");
+        c.setRequestProperty("X-Plex-Product", "Car Plex");
+        c.setRequestProperty("X-Plex-Version", "0.2");
         c.setRequestProperty("X-Plex-Platform", "Android");
         if (token != null) c.setRequestProperty("X-Plex-Token", token);
         return c;
@@ -117,14 +119,19 @@ class PlexApi {
         JSONArray d = container("/library/sections").optJSONArray("Directory");
         for (int i = 0; d != null && i < d.length(); i++) {
             JSONObject o = d.getJSONObject(i);
-            if (!"artist".equals(o.optString("type"))) continue;
+            String type = o.optString("type");
+            int list = "movie".equals(type) ? 1 : "show".equals(type) ? 2 : "artist".equals(type) ? 8 : 0;
+            if (list == 0) continue;
             Item it = new Item();
             it.title = o.optString("title");
-            it.path = "/library/sections/" + o.getString("key") + "/all?type=8";
+            it.path = "/library/sections/" + o.getString("key") + "/all?type=" + list;
             p.items.add(it);
         }
+        Item deck = new Item();
+        deck.title = "Continue watching"; deck.path = "/library/onDeck";
+        p.items.add(0, deck);
         Item pl = new Item();
-        pl.title = "Playlists"; pl.path = "/playlists?playlistType=audio";
+        pl.title = "Music playlists"; pl.path = "/playlists?playlistType=audio";
         p.items.add(pl);
         return p;
     }
@@ -140,7 +147,14 @@ class PlexApi {
             Item it = new Item();
             it.title = o.optString("title");
             it.ratingKey = o.optString("ratingKey");
-            if ("track".equals(o.optString("type"))) {
+            String type = o.optString("type");
+            if ("movie".equals(type) || "episode".equals(type) || "clip".equals(type)) {
+                it.video = true;
+                it.viewOffset = o.optInt("viewOffset");
+                it.duration = o.optInt("duration");
+                it.subtitle = "episode".equals(type) ? o.optString("grandparentTitle") + "  S"
+                        + o.optInt("parentIndex") + " E" + o.optInt("index") : o.optString("year");
+            } else if ("track".equals(type)) {
                 it.subtitle = o.optString("originalTitle", o.optString("grandparentTitle"));
                 JSONArray media = o.optJSONArray("Media");
                 if (media == null || media.length() == 0) continue;
@@ -160,6 +174,29 @@ class PlexApi {
 
     private JSONObject container(String path) throws IOException, JSONException {
         return new JSONObject(text(open(base + path, serverToken, 10000))).getJSONObject("MediaContainer");
+    }
+
+    /**
+     * Always converted to H.264 and AAC at up to 720p and 2 Mbps: plenty for this screen,
+     * safe for its decoder, and roughly 1 GB an hour on a phone hotspot.
+     */
+    String videoUrl(Item t, String session) throws IOException {
+        return base + "/video/:/transcode/universal/start.m3u8?path="
+                + URLEncoder.encode("/library/metadata/" + t.ratingKey, "UTF-8")
+                + "&mediaIndex=0&partIndex=0&protocol=hls&fastSeek=1&directPlay=0&directStream=0"
+                + "&videoResolution=1280x720&maxVideoBitrate=2000&videoQuality=100&subtitles=burn"
+                + "&session=" + session + "&X-Plex-Session-Identifier=" + session;
+    }
+
+    void report(Item t, String session, String state, int at) {
+        quietly("/:/timeline?ratingKey=" + t.ratingKey + "&key=%2Flibrary%2Fmetadata%2F" + t.ratingKey
+                + "&state=" + state + "&time=" + at + "&duration=" + t.duration
+                + "&X-Plex-Session-Identifier=" + session);
+        quietly("/video/:/transcode/universal/" + ("stopped".equals(state) ? "stop" : "ping") + "?session=" + session);
+    }
+
+    private void quietly(String path) {
+        try { text(open(base + path, serverToken, 8000)); } catch (IOException ignored) { }
     }
 
     /** Formats Android 4.2 decodes itself; everything else is converted to MP3 by the server. */

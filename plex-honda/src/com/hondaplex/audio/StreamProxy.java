@@ -18,7 +18,7 @@ import java.util.UUID;
 class StreamProxy {
     private final PlexApi api;
     private final ServerSocket server;
-    private volatile String path = "", target;
+    private String prefix, folder;   // prefix + X is served from folder + X
 
     StreamProxy(PlexApi api) throws IOException {
         this.api = api;
@@ -44,9 +44,11 @@ class StreamProxy {
     }
 
     synchronized String publish(String url) {
-        target = url;
-        path = "/" + UUID.randomUUID();
-        return "http://127.0.0.1:" + server.getLocalPort() + path;
+        int q = url.indexOf('?');
+        int cut = url.lastIndexOf('/', q < 0 ? url.length() : q) + 1;
+        folder = url.substring(0, cut);           // video playlists point at files beside or below them
+        prefix = "/" + UUID.randomUUID() + "/";
+        return "http://127.0.0.1:" + server.getLocalPort() + prefix + url.substring(cut);
     }
 
     void close() { try { server.close(); } catch (IOException ignored) { } }
@@ -61,7 +63,10 @@ class StreamProxy {
         OutputStream out = s.getOutputStream();
         String[] req = first.split(" ");
         String url;
-        synchronized (this) { url = req.length > 1 && req[1].equals(path) ? target : null; }
+        synchronized (this) {
+            url = req.length > 1 && prefix != null && req[1].startsWith(prefix) && !req[1].contains("..")
+                    ? folder + req[1].substring(prefix.length()) : null;
+        }
         if (url == null) { out.write(head("404 Not Found")); return; }
 
         HttpURLConnection c = api.open(url, api.serverToken, 10000);
