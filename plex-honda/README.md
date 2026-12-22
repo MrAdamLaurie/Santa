@@ -11,7 +11,7 @@ tablet used for testing) are not locked; the MY16ADA always is.
 It has not been run on a car or against a real Plex server.
 
 - `./build.sh` makes `build/plex-honda.apk`; the packages it needs are listed in the script.
-- `test/` holds a desktop test (needs an `org.json` jar on the classpath).
+- [BUILDING.md](BUILDING.md) explains how to edit, build and install it. `./test.sh` runs the desktop tests.
 - `assets/cacert.pem` is Mozilla's CA list from the `certifi` package. Conscrypt provides modern TLS.
 
 The build creates `signing.jks`, which is not committed. Keep a copy: an APK signed with a

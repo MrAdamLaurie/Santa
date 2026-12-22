@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds build/plex-honda.apk on Ubuntu. Needs a JDK (8 to 21) and:
-#   apt-get install aapt apksigner dalvik-exchange zipalign libandroid-23-java
+#   apt-get install aapt apksigner dalvik-exchange zipalign libandroid-23-java curl unzip
 set -euo pipefail
 cd "$(dirname "$0")"
 M=https://repo1.maven.org/maven2
