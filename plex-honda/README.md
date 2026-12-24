@@ -4,8 +4,8 @@ A small Plex client for films, TV and music. It links with a code at plex.tv/lin
 
 **Video lock:** video plays only while GPS says the car is standing still: 5 seconds at first,
 60 seconds after any movement, and never without a GPS speed. It can't read the gear lever,
-so a long traffic stop looks the same as being parked. Devices with no GPS (such as a Fire
-tablet used for testing) are not locked; the MY16ADA always is.
+so a long traffic stop looks the same as being parked. The MY16ADA is always locked, and so is
+any other device below Android 6 that has GPS. Newer phones and the Fire 7 are not.
 
 **Status:** builds, and its Plex and streaming code passes tests against a fake server.
 It has not been run on a car or against a real Plex server.

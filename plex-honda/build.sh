@@ -14,7 +14,7 @@ unzip -q libs/conscrypt.aar -d build/aar
 javac -nowarn -Xlint:-options -encoding UTF-8 -source 8 -target 8 -bootclasspath libs/android-4.2.2.jar \
   -cp build/aar/classes.jar -d build/classes src/com/hondaplex/audio/*.java
 dalvik-exchange --dex --min-sdk-version=17 --output=build/apk/classes.dex build/classes build/aar/classes.jar
-cp -r build/aar/jni/armeabi-v7a build/apk/lib/
+cp -r build/aar/jni/armeabi-v7a build/aar/jni/arm64-v8a build/apk/lib/   # car and tablet; phones
 rm -f build/*.apk
 aapt package -f -M AndroidManifest.xml -A assets -I /usr/lib/android-sdk/platforms/android-23/android.jar \
   -F build/raw.apk build/apk

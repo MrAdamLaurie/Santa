@@ -58,8 +58,9 @@ public class VideoActivity extends Activity implements SurfaceHolder.Callback, L
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         gps = (LocationManager) getSystemService(LOCATION_SERVICE);
-        // The car is always guarded. Another device is exempt only if it has no GPS at all (a test tablet).
-        guarded = "MY16ADA".equals(Build.MODEL) || gps.getAllProviders().contains(LocationManager.GPS_PROVIDER);
+        // The car is always guarded, as is any other old device with GPS, in case it is a head unit too.
+        // Phones and tablets on Android 6 or later are not.
+        guarded = "MY16ADA".equals(Build.MODEL) || Build.VERSION.SDK_INT < 23 && gps.getAllProviders().contains(LocationManager.GPS_PROVIDER);
         position = item.viewOffset;
         buildUi();
     }

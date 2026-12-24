@@ -51,7 +51,7 @@ class PlexApi {
         c.setRequestProperty("Accept", "application/json");
         c.setRequestProperty("X-Plex-Client-Identifier", clientId);
         c.setRequestProperty("X-Plex-Product", "Car Plex");
-        c.setRequestProperty("X-Plex-Version", "0.2");
+        c.setRequestProperty("X-Plex-Version", "0.3");
         c.setRequestProperty("X-Plex-Platform", "Android");
         if (token != null) c.setRequestProperty("X-Plex-Token", token);
         return c;
